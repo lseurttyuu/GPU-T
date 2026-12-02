@@ -17,8 +17,16 @@ pacman -Sy --noconfirm \
     desktop-file-utils \
     hicolor-icon-theme \
     clang \
-    zlib
+    zlib \
+    imagemagick
 
 echo "Installing debloated packages (Mesa without LLVM)..."
 echo "---------------------------------------------------------------"
 get-debloated-pkgs --add-common --prefer-nano
+
+# The 512x512 app icon is ~454 KB; the fixed 128 KiB SquashFS metadata sidecar
+# needs a 256x256 copy so thumbnailers that only understand SquashFS can read it.
+mkdir -p ./AppDir
+magick ./Assets/app_icon.png -resize 256x256! -depth 8 -strip \
+	-define png:compression-level=9 ./AppDir/.DirIcon
+cp ./AppDir/.DirIcon ./AppDir/gpu_t.png
