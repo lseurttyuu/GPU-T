@@ -33,7 +33,7 @@ public class LinuxNvidiaPowerProvider : AdvancedDataProvider
             string pciArg = !string.IsNullOrEmpty(pciString) && pciString != "Unknown" ? $" --pci {pciString}" : "";
             
             // 1. Primary Attempt: Native Sidecar via NVML
-            string rawData = LinuxNvidiaSidecarHelper.Run("--limits" + pciArg, 1000);
+            string rawData = LinuxNvidiaSidecarHelper.Run("--limits" + pciArg);
 
             // 2. Fallback Attempt: If the sidecar fails, use nvidia-smi
             if (string.IsNullOrWhiteSpace(rawData))

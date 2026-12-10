@@ -230,7 +230,7 @@ public partial class LinuxNvidiaGpuProbe
         {
             // 1. Try our sidecar app
             string pciArg = !string.IsNullOrEmpty(pciBusId) && pciBusId != "Unknown" ? $" --pci {pciBusId}" : "";
-            string rawData = LinuxNvidiaSidecarHelper.Run("--limits" + pciArg, 1000);
+            string rawData = LinuxNvidiaSidecarHelper.Run("--limits" + pciArg);
             
             if (!string.IsNullOrWhiteSpace(rawData))
             {

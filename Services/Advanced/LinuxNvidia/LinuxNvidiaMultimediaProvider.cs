@@ -36,8 +36,8 @@ public class LinuxNvidiaMultimediaProvider : AdvancedDataProvider
             string pciArg = !string.IsNullOrEmpty(pciString) && pciString != "Unknown" ? $" --pci {pciString}" : "";
 
             // Run NVENC and NVDEC sidecar queries SIMULTANEOUSLY to save time
-            var nvencTask = Task.Run(() => LinuxNvidiaSidecarHelper.Run("--nvenc" + pciArg, 1000));
-            var nvdecTask = Task.Run(() => LinuxNvidiaSidecarHelper.Run("--nvdec" + pciArg, 1000));
+            var nvencTask = Task.Run(() => LinuxNvidiaSidecarHelper.Run("--nvenc" + pciArg));
+            var nvdecTask = Task.Run(() => LinuxNvidiaSidecarHelper.Run("--nvdec" + pciArg));
 
             // Wait for both independent processes to finish
             Task.WaitAll(nvencTask, nvdecTask);
@@ -49,7 +49,7 @@ public class LinuxNvidiaMultimediaProvider : AdvancedDataProvider
             // We must fetch it using the safe CUDA argument before we parse.
             if (!rawData.Contains("Compute Capability="))
             {
-                string cudaFallback = LinuxNvidiaSidecarHelper.Run("--cuda" + pciArg, 1000);
+                string cudaFallback = LinuxNvidiaSidecarHelper.Run("--cuda" + pciArg);
                 
                 if (string.IsNullOrWhiteSpace(cudaFallback))
                 {
