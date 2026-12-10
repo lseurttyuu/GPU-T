@@ -241,8 +241,9 @@ public partial class LinuxNvidiaGpuProbe
         // Probe NVAPI sidecar for advanced sensors if available
         if (!cache.IsNvapiSupported.HasValue)
         {
-            string checkResult = LinuxNvidiaSidecarHelper.Run(LinuxNvidiaSidecarHelper.BuildTelemetryArgs("--check", _busId));
-            cache.IsNvapiSupported = (checkResult != null);
+            // --check prints nothing: only the exit code tells whether NVAPI works for this GPU.
+            // It runs the same initialization as --read, so a failed check means --read would fail too.
+            cache.IsNvapiSupported = LinuxNvidiaSidecarHelper.TryRun(LinuxNvidiaSidecarHelper.BuildTelemetryArgs("--check", _busId), out _);
         }
 
         if (cache.IsNvapiSupported == true)
