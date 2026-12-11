@@ -41,7 +41,7 @@ public class LinuxNvidiaCudaProvider : AdvancedDataProvider
                 arg += $" --pci {pciString}";
             }
 
-            string rawData = LinuxNvidiaSidecarHelper.Run(arg, 1000);
+            string rawData = LinuxNvidiaSidecarHelper.Run(arg);
 
             if (string.IsNullOrWhiteSpace(rawData))
             {

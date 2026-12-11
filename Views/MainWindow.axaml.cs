@@ -22,7 +22,7 @@ public partial class MainWindow : Window
     private bool _isResizing;
     private Point _startMousePosition;
     private double _startHeight;
-    private UserSettings _currentSettings;
+    private AppThemeMode _currentTheme = AppThemeMode.Auto;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindow"/> class.
@@ -39,13 +39,14 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object? sender, RoutedEventArgs e)
     {
         // Read user settings
-        _currentSettings = UserSettingsManager.LoadSettings();
+        UserSettings settings = UserSettingsManager.LoadSettings();
 
         // Apply the saved theme preference on startup
-        ApplyThemeState(_currentSettings.Theme);
+        _currentTheme = settings.Theme;
+        ApplyThemeState(_currentTheme);
 
         // Check the missing tools based on hardware and current ignore settings
-        List<string> missingTools = ExecChecker.GetMissingTools(_currentSettings);
+        List<string> missingTools = ExecChecker.GetMissingTools(settings);
 
         // Show the warning dialog if necessary
         if (missingTools.Count > 0)
@@ -60,14 +61,18 @@ public partial class MainWindow : Window
     private void ThemeToggleButton_Click(object? sender, RoutedEventArgs e)
     {
         // Rotate the theme state: Auto(0) -> Dark(1) -> Light(2) -> Auto(0)
-        int nextThemeIndex = ((int)_currentSettings.Theme + 1) % 3;
-        _currentSettings.Theme = (AppThemeMode)nextThemeIndex;
+        int nextThemeIndex = ((int)_currentTheme + 1) % 3;
+        _currentTheme = (AppThemeMode)nextThemeIndex;
 
         // Apply visual changes and OS theme hook
-        ApplyThemeState(_currentSettings.Theme);
+        ApplyThemeState(_currentTheme);
 
-        // Persist the choice to JSON
-        UserSettingsManager.SaveSettings(_currentSettings);
+        // Persist the choice to JSON. Load the settings again right before saving: other code saves
+        // the same file during the session (e.g. the missing-tools ignore flags), and saving a copy
+        // loaded at startup would overwrite those changes.
+        UserSettings settings = UserSettingsManager.LoadSettings();
+        settings.Theme = _currentTheme;
+        UserSettingsManager.SaveSettings(settings);
     }
 
     private void ApplyThemeState(AppThemeMode mode)

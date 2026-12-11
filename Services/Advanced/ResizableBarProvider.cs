@@ -27,6 +27,7 @@ public class ResizableBarProvider : AdvancedDataProvider
         {
             string busId = "";
             string deviceName = "";
+            string reBarState = "Unknown";
             bool isAmd = false;
             bool isNvidia = false;
 
@@ -37,6 +38,7 @@ public class ResizableBarProvider : AdvancedDataProvider
                 
                 busId = staticData.BusId;
                 deviceName = staticData.DeviceName;
+                reBarState = staticData.ResizableBarState;
 
                 // Dynamically detect vendor for the requirement checks
                 string gpuVendor = GpuProbeFactory.GetVendorId(selectedGpu.Id).ToUpper();
@@ -65,7 +67,6 @@ public class ResizableBarProvider : AdvancedDataProvider
 
             var barSizes = new List<(string Name, string SizeText, long SizeBytes)>();
             bool has64BitBar = false;
-            long maxBarSize = 0;
             int barCounter = 0; 
 
             var lines = output.Split('\n');
@@ -83,7 +84,6 @@ public class ResizableBarProvider : AdvancedDataProvider
                             string sizeStr = t.Substring(sizeStart + 6, sizeEnd - sizeStart - 6); 
                             long bytes = ParseLspciSize(sizeStr);
                             
-                            if (bytes > maxBarSize) maxBarSize = bytes;
                             if (t.Contains("64-bit")) has64BitBar = true;
 
                             string barName;
@@ -96,11 +96,12 @@ public class ResizableBarProvider : AdvancedDataProvider
                 }
             }
 
-            // Determines Resizable BAR status based on maximum BAR size threshold (256MB).
-            bool isReBarEnabled = maxBarSize > 268435456; 
+            // Use the main tab's verdict (GpuFeatureDetection.CheckResizableBar: largest BAR vs. VRAM size),
+            // so that both tabs always agree.
+            bool isReBarEnabled = reBarState == "Enabled";
 
             AddRow(list, "PCI-Express Resizable BAR", "", true);
-            AddRow(list, "Resizable BAR", isReBarEnabled ? "Enabled" : "Disabled");
+            AddRow(list, "Resizable BAR", reBarState);
 
             AddRow(list, "Resizable BAR Requirements", "", true);
             

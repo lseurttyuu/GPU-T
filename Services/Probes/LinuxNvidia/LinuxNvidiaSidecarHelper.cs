@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 
 namespace GPU_T.Services.Probes.LinuxNvidia;
@@ -10,43 +9,61 @@ namespace GPU_T.Services.Probes.LinuxNvidia;
 public static class LinuxNvidiaSidecarHelper
 {
     /// <summary>
-    /// Executes the sidecar with the given arguments and returns the standard output.
+    /// Default time limit for one sidecar run. It is generous on purpose: the first NVAPI, NVML or CUDA
+    /// call can take seconds, for example when the GPU has to wake up from runtime suspend.
     /// </summary>
-    public static string Run(string arguments, int timeoutMs = 500)
+    public const int DefaultTimeoutMs = 10_000;
+
+    /// <summary>
+    /// Executes the sidecar with the given arguments and returns its standard output, or an empty
+    /// string if it could not run, timed out or exited with a non-zero code.
+    /// </summary>
+    public static string Run(string arguments, int timeoutMs = DefaultTimeoutMs)
     {
-        try
-        {
-            string appDir = AppDomain.CurrentDomain.BaseDirectory;
-            string sidecarPath = Path.Combine(appDir, "GPU-T.Nvapi");
-
-            // Handle running either the compiled binary or the cross-platform DLL via dotnet
-            if (!File.Exists(sidecarPath))
-                sidecarPath += ".dll";
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = sidecarPath.EndsWith(".dll") ? "dotnet" : sidecarPath,
-                Arguments = sidecarPath.EndsWith(".dll") ? $"\"{sidecarPath}\" {arguments}" : arguments,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            using var process = Process.Start(psi);
-            if (process != null)
-            {
-                string output = process.StandardOutput.ReadToEnd().Trim();
-                process.WaitForExit(timeoutMs); 
-                if (process.ExitCode == 0) return output;
-            }
-        }
-        catch { }
-        
-        return "";
+        return TryRun(arguments, out string output, timeoutMs) ? output : "";
     }
 
     /// <summary>
-    /// Parses the Linux PCI string into the hex bus ID needed by NVAPI, 
+    /// Executes the sidecar and reports whether it exited with code 0 within the time limit.
+    /// Use it when the output can legitimately be empty, as with <c>--check</c>.
+    /// </summary>
+    public static bool TryRun(string arguments, out string output, int timeoutMs = DefaultTimeoutMs)
+    {
+        output = "";
+
+        string sidecarPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "GPU-T.Nvapi");
+        string fileName;
+        string fullArguments;
+
+        // Handle running either the compiled binary or the cross-platform DLL via dotnet
+        if (File.Exists(sidecarPath))
+        {
+            fileName = sidecarPath;
+            fullArguments = arguments;
+        }
+        else if (File.Exists(sidecarPath + ".dll"))
+        {
+            fileName = "dotnet";
+            fullArguments = $"\"{sidecarPath}.dll\" {arguments}";
+        }
+        else
+        {
+            // The sidecar was not built, e.g. GPU-T.csproj alone in Release.
+            return false;
+        }
+
+        // The sidecar's stderr stays attached to ours, so native library messages remain visible
+        // when GPU-T runs from a terminal.
+        ProcessResult result = ShellHelper.RunProcess(fileName, fullArguments, timeoutMs, passThroughStandardError: true);
+        if (!result.Completed || result.ExitCode != 0)
+            return false;
+
+        output = result.Output;
+        return true;
+    }
+
+    /// <summary>
+    /// Parses the Linux PCI string into the hex bus ID needed by NVAPI,
     /// and returns the fully formatted telemetry argument string.
     /// </summary>
     public static string BuildTelemetryArgs(string actionArg, string busId)

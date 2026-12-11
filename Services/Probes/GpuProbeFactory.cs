@@ -50,30 +50,42 @@ public static class GpuProbeFactory
     public static IGpuProbe Create(string gpuId, string memoryType = "")
     {
 
-        string vendorId = GetVendorId(gpuId);
+        string vendorName = GetVendorName(GetVendorId(gpuId));
 
         // For development and testing purposes, we can enable experimental support for Intel.
-        if(AppConfig.EnableExperimentalGpuSupport)
+        if (AppConfig.EnableExperimentalGpuSupport && vendorName == "Intel")
         {
-            
-            if (vendorId == "0X8086") // Intel
-            {
-                return new LinuxIntelGpuProbe(gpuId);
-            }
+            return new LinuxIntelGpuProbe(gpuId);
         }
 
-        if (vendorId == "0X10DE") // NVIDIA
+        if (vendorName == "NVIDIA")
         {
             return new LinuxNvidiaGpuProbe(gpuId, memoryType);
         }
 
-        if(vendorId == "0X1002" || vendorId == "0X1022") // AMD
+        if (vendorName == "AMD")
         {
             return new LinuxAmdGpuProbe(gpuId, memoryType);
         }
 
         // Default to a Generic/unknown provider;
         return new LinuxGenericGpuProbe(gpuId);
+    }
+
+    /// <summary>
+    /// Maps a PCI vendor ID to the vendor name used by the probe selection and the vendor-specific UI.
+    /// </summary>
+    /// <param name="vendorId">The PCI vendor ID as read from sysfs, e.g. "0x10de" (case-insensitive).</param>
+    /// <returns>"NVIDIA", "AMD", "Intel" or "Unknown".</returns>
+    public static string GetVendorName(string vendorId)
+    {
+        return vendorId.Trim().ToUpperInvariant() switch
+        {
+            "0X10DE" => "NVIDIA",
+            "0X1002" or "0X1022" => "AMD",
+            "0X8086" => "Intel",
+            _ => "Unknown"
+        };
     }
 
     /// <summary>

@@ -535,14 +535,10 @@ public partial class MainWindowViewModel : ViewModelBase
         _rawBusWidth = GPU_T.Services.Probes.CommonGpuHelpers.ExtractNumber(BusWidth);
         _rawMemoryType = data.MemoryType;
 
-       if (data.DeviceName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-            _currentVendorName = "NVIDIA";
-        else if (data.DeviceName.Contains("Intel", StringComparison.OrdinalIgnoreCase))
-            _currentVendorName = "Intel";
-        else if(data.DeviceName.Contains("AMD", StringComparison.OrdinalIgnoreCase) || data.DeviceName.Contains("ATI", StringComparison.OrdinalIgnoreCase))
-            _currentVendorName = "AMD";
-        else
-            _currentVendorName = "Unknown";
+        // Vendor-specific UI (logo, CUDA/PhysX vs. ROCm/HIP, live clock recalculation) follows the PCI vendor ID,
+        // the same signal GpuProbeFactory uses to pick the probe. Matching the device name is unreliable:
+        // "ATI" also matches "Corporation", e.g. in "Microsoft Corporation Hyper-V virtual VGA".
+        _currentVendorName = GpuProbeFactory.GetVendorName(GpuProbeFactory.GetVendorId(cardId));
 
         IsNvidiaVendor = _currentVendorName == "NVIDIA";
         IsAmdVendor = _currentVendorName == "AMD";
